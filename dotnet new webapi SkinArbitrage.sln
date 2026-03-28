@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.13.35825.156
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "dotnet new webapi SkinArbitrage", "dotnet new webapi SkinArbitrage\dotnet new webapi SkinArbitrage.csproj", "{15F04709-C9B7-4C67-A51F-55D13689578C}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{15F04709-C9B7-4C67-A51F-55D13689578C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{15F04709-C9B7-4C67-A51F-55D13689578C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{15F04709-C9B7-4C67-A51F-55D13689578C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{15F04709-C9B7-4C67-A51F-55D13689578C}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {F76FBD17-C0D5-48BA-B51E-1FB65A5425D8}
+	EndGlobalSection
+EndGlobal

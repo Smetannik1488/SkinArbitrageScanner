@@ -1,0 +1,196 @@
+﻿@page "/"
+@using WebApp.Models
+@using WebApp.Services
+@using System.Threading
+@rendermode InteractiveServer
+@inject ComparisonService CompareService
+@implements IDisposable
+
+<div class="at-wrapper">
+    <header class="at-header">
+        <div class="at-logo">
+            <span class="at-accent">TRADE</span>SCANNER
+        </div>
+        <div class="at-status">
+            @if (isLoading)
+            {
+                <span class="at-pulse" style="color: var(--at-accent);">Синхронизация цен...</span>
+            }
+            else
+            {
+                <span>Найдено связок: <span class="at-bold">@totalCount</span></span>
+            }
+        </div>
+    </header>
+
+    <main class="at-content">
+        <div class="at-filters-grid">
+            <div class="at-field-box">
+                <label>Купить (Source)</label>
+                <select @bind="sourceMarket" class="at-select">
+                    <option value="DMarket">DMarket</option>
+                    <option value="TradeIt">TradeIt</option>
+                    <option value="LootFarm">LootFarm</option>
+                </select>
+            </div>
+
+            <div class="at-field-box">
+                <label>Продать (Target)</label>
+                <select @bind="targetMarket" class="at-select">
+                    <option value="LootFarm">LootFarm</option>
+                    <option value="TradeIt">TradeIt</option>
+                    <option value="DMarket">DMarket</option>
+                    <option value="Steam">Steam</option>
+                </select>
+            </div>
+
+            <div class="at-field-box">
+                <label>Мин. Профит (%)</label>
+                <input type="number" @bind="minProfit" step="0.5" class="at-input" />
+            </div>
+
+            <div class="at-field-box">
+                <label>Сортировка</label>
+                <select @bind="sortBy" class="at-select">
+                    <option value="profitDesc">Профит % (по убыванию)</option>
+                    <option value="profitAsc">Профит % (по возрастанию)</option>
+                    <option value="priceDesc">Цена (дорогие сначала)</option>
+                </select>
+            </div>
+
+            <div class="at-field-box" style="flex-grow: 1;">
+                <label>Поиск предмета</label>
+                <input type="text" @bind="searchQuery" @bind:event="oninput" placeholder="Напр: AK-47 | Slate..." class="at-input" />
+            </div>
+
+            <div class="at-field-box">
+                <button @onclick="FetchData" class="at-btn-refresh" disabled="@isLoading">
+                    Обновить данные
+                </button>
+            </div>
+        </div>
+
+        <div class="at-table-container">
+            <table class="at-table">
+                <thead>
+                    <tr>
+                        <th>Предмет</th>
+                        <th>Source Цена</th>
+                        <th>Target Цена</th>
+                        <th>Наличие (Бот)</th>
+                        <th class="at-text-right">Чистый профит $</th>
+                        <th class="at-text-right">Профит %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (results != null && results.Any())
+                    {
+                        @foreach (var item in results)
+                        {
+                            <tr>
+                                <td>@item.ItemName</td>
+                                <td>
+                                    <span class="at-badge">@item.SourceMarket</span>
+                                    $@item.SourcePrice.ToString("F2")
+                                </td>
+                                <td>
+                                    <span class="at-badge">@item.TargetMarket</span>
+                                    $@item.TargetPrice.ToString("F2")
+                                </td>
+                                <td>
+                                    @if (item.TargetMax == 0)
+                                    {
+                                        <span class="at-text-muted">Безлимит</span>
+                                    }
+                                    else
+                                    {
+                                        <span>@item.TargetHave / @item.TargetMax</span>
+                                    }
+                                </td>
+                                <td class="at-text-right at-bold @(item.ProfitUSD >= 0 ? "at-pos" : "at-neg")">
+                                    @(item.ProfitUSD > 0 ? "+" : "")@item.ProfitUSD.ToString("F2")$
+                                </td>
+                                <td class="at-text-right at-bold @(item.ProfitPercent >= 0 ? "at-pos" : "at-neg")">
+                                    @(item.ProfitPercent > 0 ? "+" : "")@item.ProfitPercent.ToString("F2")%
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else if (!isLoading)
+                    {
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 3rem; color: var(--at-text-muted);">
+                                Подходящих совпадений не найдено. Измените фильтры или нажмите "Обновить".
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+
+@code {
+    private List<ArbitrageResult>? results;
+    private int totalCount = 0;
+    private bool isLoading = false;
+
+    private string sourceMarket = "DMarket";
+    private string targetMarket = "LootFarm";
+    private decimal minProfit = 1.0m;
+    private string sortBy = "profitDesc";
+    private string searchQuery = "";
+
+    private Timer? _refreshTimer;
+
+    protected override void OnInitialized()
+    {
+       
+        _ = FetchData();
+
+       
+        _refreshTimer = new Timer(async _ =>
+        {
+            await InvokeAsync(FetchData);
+        }, null, 15000, 15000);
+    }
+
+    private async Task FetchData()
+    {
+        if (isLoading) return;
+
+        isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            
+            results = await Task.Run(() => CompareService.Compare(
+                sourceMarket,
+                targetMarket,
+                minProfit,
+                1000m, 
+                searchQuery,
+                sortBy
+            ));
+
+            totalCount = results.Count;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Ошибка: {ex.Message}");
+            results = new List<ArbitrageResult>();
+            totalCount = 0;
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        _refreshTimer?.Dispose();
+    }
+}
